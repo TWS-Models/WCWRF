@@ -9,15 +9,15 @@ WCWRF is a regional numerical weather prediction project built around the **Weat
 - **Domain:** Rectangular projected domain covering the Northeast Pacific and western North America, approximately 160°W–115°W and 20°N–55°N
 - **Map projection:** Lambert Conformal Conic
 - **Horizontal grid spacing:** 7 km
-- **Grid dimensions:** 704 × 529 horizontal points
-- **Projected grid footprint:** approximately 4,921 × 3,696 km
+- **Grid dimensions:** 703 × 546 horizontal points
+- **Projected grid footprint:** approximately 4,914 × 3,815 km
 - **Vertical levels:** 45
 - **Time step:** 42 seconds
 - **Initial conditions and lateral boundaries:** NOAA GFS 0.25° GRIB2
 - **Boundary update interval:** 3 hours
 - **Forecast length:** 168 hours (7 days)
 
-The map projection uses standard parallels at 30°N and 60°N, with its central longitude near 137.5°W. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is deliberately padded around the model domain so the lateral boundary zone has input coverage.
+The map projection uses standard parallels at 30°N and 60°N, with its central longitude at 140°W and domain-center reference point near 136.82°W, 39.52°N. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is padded to approximately 179°W–100°W and 18°N–56°N to cover the full projected rectangle and its lateral boundary zone.
 
 ## Forecast schedule
 
@@ -70,7 +70,7 @@ The live publisher can update the `live` branch while WRF is running. The comple
 
 ## Important computational note
 
-The 704 × 529 grid contains approximately 373,000 horizontal grid points. A seven-day forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
+The 703 × 546 grid contains approximately 373,000 horizontal grid points. A seven-day forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
 
 ## Main project components
 
