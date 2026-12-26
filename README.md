@@ -1,24 +1,25 @@
-# FSCWRF — Southwest U.S. and Eastern Pacific WRF Forecast Model
+# WCWRF — West Coast and Northeast Pacific WRF Forecast Model
 
-FSCWRF is a regional numerical weather prediction project built around the **Weather Research and Forecasting (WRF) model, Advanced Research WRF (ARW) core**. The workflow uses the **WRF Preprocessing System (WPS)** to prepare NOAA GFS initial and lateral-boundary conditions, then runs WRF over a custom Southwest U.S. and eastern Pacific domain.
+WCWRF is a regional numerical weather prediction project built around the **Weather Research and Forecasting (WRF) model, Advanced Research WRF (ARW) core**. The workflow uses the **WRF Preprocessing System (WPS)** to prepare NOAA GFS initial and lateral-boundary conditions, then runs WRF over a broad West Coast and Northeast Pacific domain.
 
 ## Model configuration
 
 - **Forecast model:** WRF-ARW
-- **Preprocessing:** WPS (Ungrib and Metgrid)
-- **Domain:** Southwest United States and eastern Pacific, approximately 136°W–113°W and 29°N–38°N
-- **Map projection:** Lambert conformal
-- **Horizontal grid spacing:** 15 km
-- **Grid dimensions:** 135 × 63 horizontal points
+- **Preprocessing:** WPS (Geogrid, Ungrib, and Metgrid)
+- **Domain:** Rectangular projected domain covering the Northeast Pacific and western North America, approximately 160°W–115°W and 20°N–55°N
+- **Map projection:** Lambert Conformal Conic
+- **Horizontal grid spacing:** 7 km
+- **Grid dimensions:** 704 × 529 horizontal points
+- **Projected grid footprint:** approximately 4,921 × 3,696 km
 - **Vertical levels:** 45
-- **Time step:** 90 seconds
+- **Time step:** 42 seconds
 - **Initial conditions and lateral boundaries:** NOAA GFS 0.25° GRIB2
 - **Boundary update interval:** 3 hours
 - **Forecast length:** 168 hours (7 days)
 
-The GFS data provide the initial atmospheric state and time-varying lateral boundary conditions. WPS processes those data for the configured regional grid, and WRF-ARW performs the regional atmospheric simulation.
+The map projection uses standard parallels at 30°N and 60°N, with its central longitude near 137.5°W. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is deliberately padded around the model domain so the lateral boundary zone has input coverage.
 
-## Automated forecast schedule
+## Forecast schedule
 
 GitHub Actions is configured to start a forecast four times daily:
 
@@ -32,6 +33,19 @@ GitHub Actions is configured to start a forecast four times daily:
 Each scheduled run selects an available GFS cycle, downloads the required 3-hourly files from forecast hour 000 through 168, preprocesses the data, and runs WRF. The workflow can also be started manually from the **Actions** tab; manual runs support selecting a cycle and forecast length.
 
 GitHub Actions scheduled workflows run from the repository's default branch. Actual start times can be delayed by GitHub Actions scheduling and runner availability.
+
+## Forecast products
+
+The project is intended to produce fields useful for West Coast and Pacific storm analysis, including:
+
+- Composite reflectivity and precipitation
+- 2-m temperature, dewpoint, and surface pressure
+- 10-m and upper-level winds
+- CAPE, CIN, helicity, and vertical velocity
+- Frontal systems, atmospheric rivers, and narrow cold-frontal rainbands
+- Terrain-driven precipitation and coastal convection
+
+Available products depend on the variables written by the WRF history configuration and the post-processing scripts.
 
 ## Outputs and publishing
 
@@ -54,9 +68,9 @@ The live publisher can update the `live` branch while WRF is running. The comple
 5. Choose the forecast length. The default is **168 hours**.
 6. Start the workflow and monitor its job logs.
 
-## Project status
+## Important computational note
 
-The repository contains a WRF/WPS execution workflow and a configured 15-km regional domain. The scheduled 168-hour workflow and live-publishing path are configured in GitHub Actions, but a complete seven-day run must succeed before the forecast system can be considered fully operational. Forecast quality and performance should be evaluated against observations and operational model guidance.
+The 704 × 529 grid contains approximately 373,000 horizontal grid points. A seven-day forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
 
 ## Main project components
 
@@ -66,6 +80,7 @@ The repository contains a WRF/WPS execution workflow and a configured 15-km regi
 - `config/namelist.input.template` — WRF namelist template
 - `scripts/gfs.sh` — GFS cycle selection and input downloads
 - `scripts/run_forecast.sh` — WPS preprocessing and WRF execution
+- `scripts/make_geo.sh` — static domain geography generation
 - `scripts/publish_wrf_live.sh` — live output publishing
 - `scripts/plot.py` and `scripts/tiles.py` — forecast visualization and map tile generation
 - `web/` — forecast website pages
