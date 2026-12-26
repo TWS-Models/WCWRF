@@ -23,7 +23,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: fscfv3-wrf-forecast
+  group: wcwrf-forecast
   cancel-in-progress: false
 
 jobs:
@@ -67,7 +67,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   forecast:
-    name: Run WRF Southwest + Pacific 15-km forecast
+    name: Run WCWRF West Coast + Northeast Pacific 7-km forecast
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -78,11 +78,11 @@ jobs:
       IMAGE: ${{ needs.image.outputs.image }}
       FORECAST_HOURS: ${{ inputs.forecast_hours || '168' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
-      # GFS subset: must stay wider than the model domain (136W-113W, 29N-38N).
-      GFS_LEFTLON: "-140"
-      GFS_RIGHTLON: "-109"
-      GFS_TOPLAT: "42"
-      GFS_BOTTOMLAT: "26"
+      # GFS subset: padded beyond the WCWRF domain (~160W-115W, 20N-55N).
+      GFS_LEFTLON: "-165"
+      GFS_RIGHTLON: "-110"
+      GFS_TOPLAT: "60"
+      GFS_BOTTOMLAT: "15"
       GFS_REQUEST_PAUSE: "2"
     steps:
       - uses: actions/checkout@v4
@@ -188,7 +188,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fscfv3-wrf-${{ env.CYCLE }}-${{ env.FORECAST_HOURS }}h
+          name: wcwrf-${{ env.CYCLE }}-${{ env.FORECAST_HOURS }}h
           path: |
             output/
             static/domain.png
