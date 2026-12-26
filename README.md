@@ -70,7 +70,7 @@ The live publisher can update the `live` branch while WRF is running. The comple
 
 ## Important computational note
 
-The 703 × 546 grid contains approximately 373,000 horizontal grid points. A seven-day forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
+The 703 × 546 grid contains approximately 384,000 horizontal grid points. A seven-day forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
 
 ## Main project components
 
