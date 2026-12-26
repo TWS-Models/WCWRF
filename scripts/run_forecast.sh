@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run one FSCWRF forecast cycle inside the prebuilt WRF/WPS container.
+# Run one WCWRF forecast cycle inside the prebuilt WRF/WPS container.
 set -euo pipefail
 
 REPO=${REPO:-/work}
@@ -57,7 +57,7 @@ wps_work="$run_root/wps"
 wrf_work="$run_root/wrf"
 mkdir -p "$wps_work" "$wrf_work"
 
-# WPS: decode GRIB2 and interpolate onto the pre-generated FSCWRF domain.
+# WPS: decode GRIB2 and interpolate onto the pre-generated WCWRF domain.
 cd "$wps_work"
 mkdir -p geogrid metgrid
 cp /opt/WPS/geogrid/GEOGRID.TBL.ARW geogrid/GEOGRID.TBL
@@ -178,4 +178,4 @@ wrfout_files=(wrfout_d01_*)
 python3 "$REPO/scripts/plot.py" fcst --wrfout "${wrfout_files[@]}" --outdir "$site" --cycle "$CYCLE"
 python3 "$REPO/scripts/tiles.py" "$site/map" "${wrfout_files[@]}"
 cp "$REPO/web/live.html" "$site/live.html"
-echo "FSCWRF forecast and website generated: cycle=$CYCLE hours=$FORECAST_HOURS"
+echo "WCWRF forecast and website generated: cycle=$CYCLE hours=$FORECAST_HOURS"
