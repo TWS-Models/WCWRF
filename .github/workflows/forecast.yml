@@ -13,7 +13,7 @@ on:
         description: "Forecast length"
         required: true
         type: choice
-        default: "168"
+        default: "48"
         options: ["6", "24", "48", "72", "168"]
 
 permissions:
@@ -67,7 +67,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   forecast:
-    name: Run WCWRF West Coast + Northeast Pacific 7-km forecast
+    name: Run WCWRF West Coast + Northeast Pacific 12-km forecast
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 350
@@ -76,7 +76,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       IMAGE: ${{ needs.image.outputs.image }}
-      FORECAST_HOURS: ${{ inputs.forecast_hours || '168' }}
+      FORECAST_HOURS: ${{ inputs.forecast_hours || '48' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
       # GFS subset: padded beyond the WCWRF domain (~175W-98W, 19N-57N at its corners).
       GFS_LEFTLON: "-179"
@@ -98,7 +98,7 @@ jobs:
           fi
           cycle=$(gfs_latest_available_cycle "$cycle" "$FORECAST_HOURS")
           interval=60
-          if [ "$FORECAST_HOURS" -gt 48 ]; then interval=180; fi
+          if [ "$FORECAST_HOURS" -gt 24 ]; then interval=180; fi
           echo "CYCLE=$cycle" >> "$GITHUB_ENV"
           echo "HISTORY_INTERVAL=$interval" >> "$GITHUB_ENV"
           echo "GFS cycle $cycle, $FORECAST_HOURS h" | tee -a "$GITHUB_STEP_SUMMARY"

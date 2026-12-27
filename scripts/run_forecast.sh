@@ -164,7 +164,7 @@ grep -h -q "SUCCESS COMPLETE WRF" wrf.log rsl.out.* 2>/dev/null || {
 }
 
 output="$REPO/output/$CYCLE"
-cp wrfout_d01_* "$output/"
+cp -l wrfout_d01_* "$output/"
 cp real.log wrf.log rsl.out.* rsl.error.* "$output/" 2>/dev/null || true
 cp "$wps_work/ungrib.log" "$wps_work/metgrid.log" "$output/"
 
