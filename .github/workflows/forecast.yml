@@ -256,7 +256,7 @@ jobs:
 
           cycle = os.environ["CYCLE"]
           tag = os.environ["TAG"]
-          files = sorted(Path(os.environ["RUNNER_TEMP"]) .joinpath("wcwrf-live", "netcdf").glob("*.nc"))
+          files = sorted((Path(os.environ["RUNNER_TEMP"]) / "wcwrf-live" / "netcdf").glob("*.nc"))
           base = f"https://github.com/Temecula-Weather-Service/ModelData/releases/download/{tag}/"
           manifest = {
               "model": "WCWRF",
