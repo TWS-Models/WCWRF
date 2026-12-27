@@ -208,6 +208,14 @@ jobs:
       # Publish the completed forecast to the central ModelData Pages site.
       # Large NetCDF files are stored as GitHub Release assets, not in the Pages
       # repository, so the static site stays within GitHub Pages size limits.
+      - name: Check out central ModelData repository
+        uses: actions/checkout@v4
+        with:
+          repository: Temecula-Weather-Service/ModelData
+          ref: main
+          token: ${{ secrets.MODELDATA_TOKEN }}
+          path: modeldata
+
       - name: Publish WCWRF to ModelData
         env:
           MODELDATA_TOKEN: ${{ secrets.MODELDATA_TOKEN }}
