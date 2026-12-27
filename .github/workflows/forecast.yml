@@ -67,7 +67,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   forecast:
-    name: Run WCWRF West Coast + Northeast Pacific 7-km forecast
+    name: Run WCWRF Southern California 7-km forecast
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -78,11 +78,11 @@ jobs:
       IMAGE: ${{ needs.image.outputs.image }}
       REQUESTED_HOURS: ${{ inputs.forecast_hours || 'auto' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
-      # GFS subset: padded beyond the WCWRF domain (~175W-98W, 19N-57N at its corners).
-      GFS_LEFTLON: "-179"
-      GFS_RIGHTLON: "-96"
-      GFS_TOPLAT: "59"
-      GFS_BOTTOMLAT: "18"
+      # GFS subset: padded beyond the model domain (126.6W-116.4W, 31.5N-36.6N).
+      GFS_LEFTLON: "-130"
+      GFS_RIGHTLON: "-113"
+      GFS_TOPLAT: "39"
+      GFS_BOTTOMLAT: "29"
       GFS_REQUEST_PAUSE: "2"
     steps:
       - uses: actions/checkout@v4
@@ -106,7 +106,7 @@ jobs:
           hours=$(hours_for "$cycle")
           echo "CYCLE=$cycle" >> "$GITHUB_ENV"
           echo "FORECAST_HOURS=$hours" >> "$GITHUB_ENV"
-          echo "HISTORY_INTERVAL=180" >> "$GITHUB_ENV"
+          echo "HISTORY_INTERVAL=60" >> "$GITHUB_ENV"
           echo "Model cycle $cycle, $hours h" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Download GFS initial and boundary files
@@ -163,6 +163,7 @@ jobs:
       - name: Run WRF
         env:
           GH_TOKEN: ${{ github.token }}
+          MODELDATA_TOKEN: ${{ secrets.MODELDATA_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p "output/$CYCLE"
