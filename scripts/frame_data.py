@@ -30,7 +30,7 @@ def write(layer_id, name, hour, valid, img, gx, gy, native_shape, lo, hi):
         return
     os.makedirs(outdir, exist_ok=True)
     # The image is finer than the model grid; store about one value per model point.
-    ny, nx = native_shape
+    ny = nx = max(native_shape)  # the grid is tilted, so use its long side both ways
     rows = np.linspace(0, img.shape[0] - 1, min(img.shape[0], ny)).round().astype(int)
     cols = np.linspace(0, img.shape[1] - 1, min(img.shape[1], nx)).round().astype(int)
     grid = os.path.join(outdir, "grid.json")
