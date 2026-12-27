@@ -2,7 +2,7 @@ name: forecast
 
 on:
   schedule:
-    - cron: "0 0,6,12,18 * * *"
+    - cron: "0 2,5,8,11,14,17,20,23 * * *"   # 5 h after each model cycle
   workflow_dispatch:
     inputs:
       cycle:
@@ -13,8 +13,8 @@ on:
         description: "Forecast length"
         required: true
         type: choice
-        default: "168"
-        options: ["6", "24", "48", "72", "168"]
+        default: "auto"
+        options: ["auto", "6", "18", "24", "48", "72", "168"]
 
 permissions:
   contents: write   # live branch updates
@@ -70,13 +70,13 @@ jobs:
     name: Run WCWRF West Coast + Northeast Pacific 7-km forecast
     needs: image
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 360
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     env:
       IMAGE: ${{ needs.image.outputs.image }}
-      FORECAST_HOURS: ${{ inputs.forecast_hours || '168' }}
+      REQUESTED_HOURS: ${{ inputs.forecast_hours || 'auto' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
       # GFS subset: padded beyond the WCWRF domain (~175W-98W, 19N-57N at its corners).
       GFS_LEFTLON: "-179"
@@ -91,17 +91,23 @@ jobs:
         run: |
           set -euo pipefail
           source scripts/gfs.sh
+          # auto: 24 h for 00/06/12/18Z, 18 h for 03/09/15/21Z
+          hours_for() {
+            if [ "$REQUESTED_HOURS" != auto ]; then echo "$REQUESTED_HOURS"
+            elif (( 10#${1:8:2} % 6 == 0 )); then echo 24
+            else echo 18; fi
+          }
           cycle="$REQUESTED_CYCLE"
           if [ -z "$cycle" ]; then
-            now=$(date -u +%s)
-            cycle=$(date -u -d "@$((now - now % 21600))" +%Y%m%d%H)
+            start=$(( $(date -u +%s) - 5 * 3600 ))
+            cycle=$(date -u -d "@$((start - start % 10800))" +%Y%m%d%H)
           fi
-          cycle=$(gfs_latest_available_cycle "$cycle" "$FORECAST_HOURS")
-          interval=60
-          if [ "$FORECAST_HOURS" -gt 48 ]; then interval=180; fi
+          cycle=$(gfs_latest_available_cycle "$cycle" "$(hours_for "$cycle")")
+          hours=$(hours_for "$cycle")
           echo "CYCLE=$cycle" >> "$GITHUB_ENV"
-          echo "HISTORY_INTERVAL=$interval" >> "$GITHUB_ENV"
-          echo "GFS cycle $cycle, $FORECAST_HOURS h" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "FORECAST_HOURS=$hours" >> "$GITHUB_ENV"
+          echo "HISTORY_INTERVAL=180" >> "$GITHUB_ENV"
+          echo "Model cycle $cycle, $hours h" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Download GFS initial and boundary files
         run: |
@@ -127,7 +133,6 @@ jobs:
 
       # Takes about 90 s, so only when the space is needed.
       - name: Reclaim runner disk
-        if: steps.geo.outputs.cache-hit != 'true' || inputs.forecast_hours > 48 || github.event_name == 'schedule'
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android /opt/hostedtoolcache/CodeQL
 
       - name: Install plotting packages
