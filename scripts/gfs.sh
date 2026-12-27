@@ -57,7 +57,7 @@ gfs_latest_available_cycle() {
   local candidate=$1 hours=$2 attempt candidate_epoch
   gfs_cycle_valid "$candidate" || return 1
   for attempt in $(seq 0 16); do
-    if [[ ${candidate:8:2} != 21 ]] && gfs_cycle_available "$candidate" "$hours"; then
+    if gfs_cycle_available "$candidate" "$hours"; then
       echo "$candidate"
       return 0
     fi

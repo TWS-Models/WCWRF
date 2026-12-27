@@ -15,13 +15,13 @@ WCWRF is a regional numerical weather prediction project built around the **Weat
 - **Time step:** 42 seconds
 - **Initial conditions and lateral boundaries:** NOAA GFS 0.25° GRIB2
 - **Boundary update interval:** 3 hours
-- **Forecast length:** 24 hours (00/06/12/18Z) or 18 hours (03/09/15Z)
+- **Forecast length:** 24 hours (00/06/12/18Z) or 18 hours (03/09/15/21Z)
 
 The map projection uses standard parallels at 30°N and 60°N, with its central longitude at 140°W and domain-center reference point near 136.82°W, 39.52°N. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is padded to approximately 179°W–100°W and 18°N–56°N to cover the full projected rectangle and its lateral boundary zone.
 
 ## Forecast schedule
 
-GitHub Actions is configured to start a forecast seven times daily:
+GitHub Actions is configured to start a forecast eight times daily:
 
 | UTC cycle | Forecast length |
 | --- | ---: |
@@ -32,8 +32,9 @@ GitHub Actions is configured to start a forecast seven times daily:
 | 12Z | 24 hours |
 | 15Z | 18 hours |
 | 18Z | 24 hours |
+| 21Z | 18 hours |
 
-Scheduled runs start 5 hours after the cycle time, download the required 3-hourly GFS files, preprocess them, and run WRF. The 03Z, 09Z and 15Z cycles start from the GFS run 3 hours earlier. Manual runs support selecting a cycle and forecast length.
+Scheduled runs start 5 hours after the cycle time, download the required 3-hourly GFS files, preprocess them, and run WRF. The 03Z, 09Z, 15Z and 21Z cycles start from the GFS run 3 hours earlier. Manual runs support selecting a cycle and forecast length.
 
 GitHub Actions scheduled workflows run from the repository's default branch. Actual start times can be delayed by GitHub Actions scheduling and runner availability.
 

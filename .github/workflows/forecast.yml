@@ -2,7 +2,7 @@ name: forecast
 
 on:
   schedule:
-    - cron: "0 5,8,11,14,17,20,23 * * *"   # 5 h after each model cycle
+    - cron: "0 2,5,8,11,14,17,20,23 * * *"   # 5 h after each model cycle
   workflow_dispatch:
     inputs:
       cycle:
@@ -91,7 +91,7 @@ jobs:
         run: |
           set -euo pipefail
           source scripts/gfs.sh
-          # auto: 24 h for 00/06/12/18Z, 18 h for 03/09/15Z
+          # auto: 24 h for 00/06/12/18Z, 18 h for 03/09/15/21Z
           hours_for() {
             if [ "$REQUESTED_HOURS" != auto ]; then echo "$REQUESTED_HOURS"
             elif (( 10#${1:8:2} % 6 == 0 )); then echo 24
