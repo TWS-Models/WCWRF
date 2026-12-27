@@ -4,7 +4,7 @@ set -euo pipefail
 
 REPO=${REPO:-/work}
 CYCLE=${CYCLE:?CYCLE must be YYYYMMDDHH}
-FORECAST_HOURS=${FORECAST_HOURS:-168}
+FORECAST_HOURS=${FORECAST_HOURS:-24}
 WRF_NTASKS=${WRF_NTASKS:-4}
 
 source "$REPO/scripts/lib.sh"
@@ -12,7 +12,7 @@ source "$REPO/scripts/gfs.sh"
 source "$REPO/config/domain.env"
 
 gfs_cycle_valid "$CYCLE" || die "Invalid GFS cycle: $CYCLE"
-[[ "$FORECAST_HOURS" =~ ^(6|24|48|72|168)$ ]] || die "Unsupported forecast length: $FORECAST_HOURS"
+[[ "$FORECAST_HOURS" =~ ^(6|18|24|48|72|168)$ ]] || die "Unsupported forecast length: $FORECAST_HOURS"
 [[ -s "$REPO/static/geo_em.d01.nc" ]] || die "Missing static/geo_em.d01.nc; run make-geo first"
 
 ymd=${CYCLE:0:8}
@@ -65,15 +65,17 @@ cp /opt/WPS/metgrid/METGRID.TBL.ARW metgrid/METGRID.TBL
 cp /opt/WPS/ungrib/Variable_Tables/Vtable.GFS Vtable
 ln -s "$REPO/static/geo_em.d01.nc" geo_em.d01.nc
 
+GFS_HOUR=$(gfs_source_cycle "$CYCLE") GFS_OFFSET=$(gfs_offset "$CYCLE") \
 python3 - "$data_dir" "$CYCLE" "$FORECAST_HOURS" <<'PY'
 import os
 import sys
 from pathlib import Path
 
 folder, cycle, hours = sys.argv[1], sys.argv[2], int(sys.argv[3])
-hour = cycle[8:10]
+hour = os.environ["GFS_HOUR"][8:10]
+offset = int(os.environ["GFS_OFFSET"])
 for index, fhr in enumerate(range(0, hours + 1, 3)):
-    filename = f"gfs.t{hour}z.pgrb2.0p25.f{fhr:03d}.grib2"
+    filename = f"gfs.t{hour}z.pgrb2.0p25.f{fhr + offset:03d}.grib2"
     source = Path(folder) / filename
     if not source.is_file() or source.stat().st_size == 0:
         raise SystemExit(f"Missing GFS input: {source}")

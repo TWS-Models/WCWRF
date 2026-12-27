@@ -11,10 +11,24 @@ GFS_BOTTOMLAT=${GFS_BOTTOMLAT:-18}
 GFS_REQUEST_PAUSE=${GFS_REQUEST_PAUSE:-10}
 GFS_PARALLEL=${GFS_PARALLEL:-4}
 
+# GFS only runs at 00/06/12/18Z. A model cycle in between (03/09/15/21Z) starts
+# from the GFS run 3 hours earlier, so its forecast hours are shifted by 3.
+gfs_offset() {
+  echo $(( 10#${1:8:2} % 6 ))
+}
+
+gfs_source_cycle() {
+  local offset
+  offset=$(gfs_offset "$1")
+  printf '%s%02d' "${1:0:8}" $(( 10#${1:8:2} - offset ))
+}
+
+# gfs_filename MODEL_CYCLE MODEL_HOUR
 gfs_filename() {
-  local cycle="$1" fhr="$2" hh ff
-  hh=${cycle:8:2}
-  printf -v ff '%03d' "$fhr"
+  local cycle="$1" fhr="$2" source hh ff
+  source=$(gfs_source_cycle "$cycle")
+  hh=${source:8:2}
+  printf -v ff '%03d' $(( fhr + $(gfs_offset "$cycle") ))
   printf 'gfs.t%sz.pgrb2.0p25.f%s' "$hh" "$ff"
 }
 
@@ -23,14 +37,15 @@ gfs_forecast_hours() {
 }
 
 gfs_cycle_valid() {
-  [[ ${1:-} =~ ^[0-9]{10}$ ]] && [[ ${1:8:2} =~ ^(00|06|12|18)$ ]]
+  [[ ${1:-} =~ ^[0-9]{10}$ ]] && [[ ${1:8:2} =~ ^(00|03|06|09|12|15|18|21)$ ]]
 }
 
 gfs_cycle_available() {
-  local cycle=$1 hours=${2:-168} ymd hh fhr url
+  local cycle=$1 hours=${2:-24} source ymd hh fhr url
   gfs_cycle_valid "$cycle" || return 1
-  [[ "$hours" =~ ^(6|12|24|48|72|168)$ ]] || return 1
-  ymd=${cycle:0:8}; hh=${cycle:8:2}
+  [[ "$hours" =~ ^(6|12|18|24|48|72|168)$ ]] || return 1
+  source=$(gfs_source_cycle "$cycle")
+  ymd=${source:0:8}; hh=${source:8:2}
   for fhr in 0 "$hours"; do
     url="https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.${ymd}/${hh}/atmos/$(gfs_filename "$cycle" "$fhr")"
     curl -fsSI --max-time 20 --retry 1 "$url" >/dev/null 2>&1 || return 1
@@ -42,7 +57,7 @@ gfs_latest_available_cycle() {
   local candidate=$1 hours=$2 attempt candidate_epoch
   gfs_cycle_valid "$candidate" || return 1
   for attempt in $(seq 0 16); do
-    if gfs_cycle_available "$candidate" "$hours"; then
+    if [[ ${candidate:8:2} != 21 ]] && gfs_cycle_available "$candidate" "$hours"; then
       echo "$candidate"
       return 0
     fi
@@ -54,8 +69,9 @@ gfs_latest_available_cycle() {
 }
 
 download_gfs_file() {
-  local cycle=$1 fhr=$2 outdir=$3 ymd hh filename target tmp
-  ymd=${cycle:0:8}; hh=${cycle:8:2}
+  local cycle=$1 fhr=$2 outdir=$3 source ymd hh filename target tmp
+  source=$(gfs_source_cycle "$cycle")
+  ymd=${source:0:8}; hh=${source:8:2}
   filename=$(gfs_filename "$cycle" "$fhr")
   target="$outdir/$filename.grib2"
   [[ -s $target ]] && { echo "Already downloaded: $target"; return 0; }
@@ -83,7 +99,7 @@ download_gfs_file() {
 
 download_gfs_range() {
   local cycle=$1 outdir=$2 hours=$3
-  export -f gfs_filename download_gfs_file
+  export -f gfs_offset gfs_source_cycle gfs_filename download_gfs_file
   export NOMADS_GFS_FILTER GFS_LEFTLON GFS_RIGHTLON GFS_TOPLAT GFS_BOTTOMLAT GFS_REQUEST_PAUSE
   seq 0 3 "$hours" | xargs -P "$GFS_PARALLEL" -I{} bash -c \
     'set -euo pipefail; download_gfs_file "$1" "$2" "$3"; sleep "$GFS_REQUEST_PAUSE"' \
