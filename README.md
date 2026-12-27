@@ -6,18 +6,18 @@ WCWRF is a regional numerical weather prediction project built around the **Weat
 
 - **Forecast model:** WRF-ARW
 - **Preprocessing:** WPS (Geogrid, Ungrib, and Metgrid)
-- **Domain:** Rectangular projected domain covering the Northeast Pacific and western North America, approximately 160°W–115°W and 20°N–55°N
+- **Domain:** Southern and Central California coast and offshore Pacific, approximately 126.6°W–116.4°W and 31.5°N–36.6°N
 - **Map projection:** Lambert Conformal Conic
 - **Horizontal grid spacing:** 7 km
-- **Grid dimensions:** 703 × 546 horizontal points
-- **Projected grid footprint:** approximately 4,914 × 3,815 km
+- **Grid dimensions:** 137 × 83 horizontal points
+- **Projected grid footprint:** 952 × 574 km
 - **Vertical levels:** 45
 - **Time step:** 42 seconds
 - **Initial conditions and lateral boundaries:** NOAA GFS 0.25° GRIB2
 - **Boundary update interval:** 3 hours
 - **Forecast length:** 24 hours (00/06/12/18Z) or 18 hours (03/09/15/21Z)
 
-The map projection uses standard parallels at 30°N and 60°N, with its central longitude at 140°W and domain-center reference point near 136.82°W, 39.52°N. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is padded to approximately 179°W–100°W and 18°N–56°N to cover the full projected rectangle and its lateral boundary zone.
+The map projection uses standard parallels at 30°N and 60°N, centered at 121.5°W, 34.03°N. The GFS subset covers 130°W–113°W and 29°N–39°N. Output is hourly.
 
 ## Forecast schedule
 
@@ -72,9 +72,9 @@ The live publisher can update the `live` branch while WRF is running. The comple
 5. Choose the forecast length. The default, **auto**, picks 24 or 18 hours from the cycle.
 6. Start the workflow and monitor its job logs.
 
-## Important computational note
+## Numeric frame data
 
-The 703 × 546 grid contains approximately 384,000 horizontal grid points. A forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the integration will fit within GitHub-hosted runner limits.
+While the model runs, PNG frames and gzipped JSON grids of their values are pushed to the `frames-wcwrf` branch of ModelData. See `scripts/publish_modeldata.py`.
 
 ## Main project components
 

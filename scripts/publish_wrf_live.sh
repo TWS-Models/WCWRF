@@ -16,7 +16,8 @@ start_epoch=$(date -u -d "${CYCLE:0:8} ${CYCLE:8:2}:00:00" +%s)
 NC_EVERY=1
 (( FORECAST_HOURS > 24 )) && NC_EVERY=6
 
-rm -rf "$ROOT/live_out"
+rm -rf "$ROOT/live_out" "$ROOT/frame_data"
+mkdir -p "$ROOT/frame_data"
 mkdir -p "$ROOT/live_out/map" "$PUB/map" "$PUB/netcdf"
 git -C "$PUB" init -q -b live
 git -C "$PUB" config user.name fscfv3-bot
@@ -25,7 +26,7 @@ git -C "$PUB" config gc.auto 0
 
 # Low CPU share so post-processing does not slow the model much.
 in_image() {
-  docker run --rm --cpu-shares 128 --user "$(id -u):$(id -g)" -e MPLCONFIGDIR=/tmp \
+  docker run --rm --cpu-shares 128 --user "$(id -u):$(id -g)" -e MPLCONFIGDIR=/tmp -e FRAME_DATA_DIR=/work/frame_data \
     -v "$ROOT":/work -v "$PUB":/pub "$IMAGE" "$@"
 }
 
@@ -71,6 +72,7 @@ while true; do
       if in_image python3 /work/scripts/plot.py fcst --cycle "$CYCLE" --outdir /work/live_out --wrfout "${inside[@]}" &&
           in_image python3 /work/scripts/tiles.py /work/live_out/map "${inside[@]}"; then
         done_frames=$ready
+        python3 scripts/publish_modeldata.py WCWRF "$CYCLE" running || echo "ModelData frame upload failed"
       else
         echo "Live plotting failed; will retry"
       fi
@@ -92,6 +94,10 @@ while true; do
   git -C "$PUB" commit -q $amend -m "FSCFV3 live update"
   git -C "$PUB" push -qf "$REMOTE" live || echo "Live branch push failed"
 
-  (( finished )) && break
+  if (( finished )); then
+    final=failed; [[ $(cat forecast.done) == 0 ]] && final=complete
+    python3 scripts/publish_modeldata.py WCWRF "$CYCLE" "$final" || echo "ModelData frame upload failed"
+    break
+  fi
   sleep "${POLL_S:-45}"
 done

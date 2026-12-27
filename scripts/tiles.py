@@ -6,6 +6,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt, matplotlib.tri as mtri
 from matplotlib.colors import ListedColormap
 from netCDF4 import Dataset
+import frame_data
 import obs_frame0
 warnings.filterwarnings("ignore")
 G, RD, CP, LV, EPS = 9.81, 287.05, 1005.0, 2.5e6, 0.622
@@ -246,9 +247,11 @@ def main(outdir, files):
         L["hours"] += [] if h in L["hours"] else [h]
         L.setdefault("leads", {})[str(h)] = lead
         plt.imsave(f"{outdir}/{L['id']}_{h}.png", rgba)
+        frame_data.write(L["id"], name, h, valid, img, gx, gy, lat.shape, lo, hi)
     for h, f in enumerate(files):  # one wrfout file per history output time
         done = f"{outdir}/acc_{h}.npz"  # written last, so it marks a finished frame
         with Dataset(f) as ds:
+            valid = b"".join(ds["Times"][0]).decode()
             stamp = b"".join(ds["Times"][0]).decode()
             valid_dt = dt.datetime.strptime(stamp, "%Y-%m-%d_%H:%M:%S")
             lead = int(round((valid_dt - cycle_dt).total_seconds() / 3600))
