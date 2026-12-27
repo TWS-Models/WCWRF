@@ -16,12 +16,13 @@ WCWRF is a regional numerical weather prediction project built around the **Weat
 - **Initial conditions and lateral boundaries:** NOAA GFS 0.25° GRIB2
 - **Boundary update interval:** 3 hours
 - **Forecast length:** 48 hours by default (up to 168)
+- **Forecast length:** 24 hours (00/06/12/18Z) or 18 hours (03/09/15/21Z)
 
 The map projection uses standard parallels at 30°N and 60°N, with its central longitude at 140°W and domain-center reference point near 136.82°W, 39.52°N. The domain is a true rectangular Lambert grid; the geographic limits above describe its approximate footprint rather than curved coast-following boundaries. The GFS subset is padded to approximately 179°W–100°W and 18°N–56°N to cover the full projected rectangle and its lateral boundary zone.
 
 ## Forecast schedule
 
-GitHub Actions is configured to start a forecast four times daily:
+GitHub Actions is configured to start a forecast eight times daily:
 
 | UTC cycle | Forecast length |
 | --- | ---: |
@@ -31,6 +32,16 @@ GitHub Actions is configured to start a forecast four times daily:
 | 18Z | 48 hours |
 
 Each scheduled run selects an available GFS cycle, downloads the required 3-hourly files from forecast hour 000 through 048, preprocesses the data, and runs WRF. The workflow can also be started manually from the **Actions** tab; manual runs support selecting a cycle and forecast length.
+| 00Z | 24 hours |
+| 03Z | 18 hours |
+| 06Z | 24 hours |
+| 09Z | 18 hours |
+| 12Z | 24 hours |
+| 15Z | 18 hours |
+| 18Z | 24 hours |
+| 21Z | 18 hours |
+
+Scheduled runs start 5 hours after the cycle time, download the required 3-hourly GFS files, preprocess them, and run WRF. The 03Z, 09Z, 15Z and 21Z cycles start from the GFS run 3 hours earlier. Manual runs support selecting a cycle and forecast length.
 
 GitHub Actions scheduled workflows run from the repository's default branch. Actual start times can be delayed by GitHub Actions scheduling and runner availability.
 
@@ -66,11 +77,13 @@ The live publisher can update the `live` branch while WRF is running. The comple
 3. Choose **Run workflow**.
 4. Optionally provide a GFS cycle in `YYYYMMDDHH` format.
 5. Choose the forecast length. The default is **48 hours**.
+5. Choose the forecast length. The default, **auto**, picks 24 or 18 hours from the cycle.
 6. Start the workflow and monitor its job logs.
 
 ## Important computational note
 
 The 411 × 319 grid contains approximately 131,000 horizontal grid points. Runtime, memory use, and forecast completion at 12-km spacing have not yet been measured. A successful build or workflow dispatch does not guarantee that the full seven-day integration will fit within GitHub-hosted runner limits.
+The 703 × 546 grid contains approximately 384,000 horizontal grid points. A forecast at 7-km spacing is substantially more computationally demanding than the previous 15-km configuration. The current GitHub Actions runner and four MPI tasks are retained as an initial execution setup, but runtime, memory use, and forecast completion must be measured. A successful build or workflow dispatch does not guarantee that the integration will fit within GitHub-hosted runner limits.
 
 ## Main project components
 
