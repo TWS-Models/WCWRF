@@ -1,3 +1,6 @@
 run/
 out/
 cache/
+# Built by make-geo / forecast and kept in the Actions cache
+static/geo_em.d01.nc
+static/domain.png

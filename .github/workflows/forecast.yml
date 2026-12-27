@@ -78,10 +78,10 @@ jobs:
       IMAGE: ${{ needs.image.outputs.image }}
       FORECAST_HOURS: ${{ inputs.forecast_hours || '168' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
-      # GFS subset: padded beyond the WCWRF domain (~160W-115W, 20N-55N).
+      # GFS subset: padded beyond the WCWRF domain (~175W-98W, 19N-57N at its corners).
       GFS_LEFTLON: "-179"
-      GFS_RIGHTLON: "-100"
-      GFS_TOPLAT: "56"
+      GFS_RIGHTLON: "-96"
+      GFS_TOPLAT: "59"
       GFS_BOTTOMLAT: "18"
       GFS_REQUEST_PAUSE: "2"
     steps:
@@ -229,12 +229,14 @@ jobs:
             "$RUNNER_TEMP/wcwrf-live"
 
           mapfile -t netcdf_files < <(find "$RUNNER_TEMP/wcwrf-live/netcdf" -maxdepth 1 -type f -name '*.nc' -size +0c | sort)
-          if ((${#netcdf_files[@]} == 0)); then echo "::error::No NetCDF files found on the WCWRF live branch"; exit 1; fi
+          if ((${#netcdf_files[@]} == 0)); then echo "::warning::No NetCDF files on the WCWRF live branch; publishing the website only"; fi
 
           tag="wcwrf-${CYCLE}"
           release_repo="Temecula-Weather-Service/ModelData"
           if gh release view "$tag" --repo "$release_repo" >/dev/null 2>&1; then
-            gh release upload "$tag" "${netcdf_files[@]}" --repo "$release_repo" --clobber
+            if ((${#netcdf_files[@]})); then
+              gh release upload "$tag" "${netcdf_files[@]}" --repo "$release_repo" --clobber
+            fi
           else
             gh release create "$tag" "${netcdf_files[@]}" \
               --repo "$release_repo" \

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
   packages: write
 
 concurrency:
@@ -98,13 +98,3 @@ jobs:
             static/geo_em.d01.nc
             static/domain.png
           key: geo-${{ hashFiles('config/domain.env', 'config/namelist.wps.template', 'scripts/make_geo.sh') }}
-
-      - name: Commit geography
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add static/geo_em.d01.nc static/domain.png
-          if git diff --cached --quiet; then echo "No changes"; exit 0; fi
-          git commit -m "Regenerate WRF domain geography"
-          git pull --rebase
-          git push
