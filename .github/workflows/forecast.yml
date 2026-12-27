@@ -204,3 +204,71 @@ jobs:
       - name: Deploy forecast website
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # Publish the completed forecast to the central ModelData Pages site.
+      # Large NetCDF files are stored as GitHub Release assets, not in the Pages
+      # repository, so the static site stays within GitHub Pages size limits.
+      - name: Publish WCWRF to ModelData
+        env:
+          MODELDATA_TOKEN: ${{ secrets.MODELDATA_TOKEN }}
+          GH_TOKEN: ${{ secrets.MODELDATA_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${MODELDATA_TOKEN:-}" || { echo "::error::MODELDATA_TOKEN secret is missing"; exit 1; }
+
+          git clone --depth 1 --branch live \
+            "https://x-access-token:${MODELDATA_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "$RUNNER_TEMP/wcwrf-live"
+
+          mapfile -t netcdf_files < <(find "$RUNNER_TEMP/wcwrf-live/netcdf" -maxdepth 1 -type f -name '*.nc' -size +0c | sort)
+          (("${#netcdf_files[@]}" > 0)) || { echo "::error::No NetCDF files found on the WCWRF live branch"; exit 1; }
+
+          tag="wcwrf-${CYCLE}"
+          release_repo="Temecula-Weather-Service/ModelData"
+          if gh release view "$tag" --repo "$release_repo" >/dev/null 2>&1; then
+            gh release upload "$tag" "${netcdf_files[@]}" --repo "$release_repo" --clobber
+          else
+            gh release create "$tag" "${netcdf_files[@]}" \
+              --repo "$release_repo" \
+              --title "WCWRF ${CYCLE} forecast" \
+              --notes "WCWRF ${FORECAST_HOURS}-hour forecast initialized at ${CYCLE} UTC. NetCDF forecast files are attached to this release."
+          fi
+
+          mkdir -p modeldata/WCWRF/forecast/latest
+          rm -rf modeldata/WCWRF/forecast/latest/site
+          cp -a "output/$CYCLE/site" modeldata/WCWRF/forecast/latest/site
+
+          export CYCLE FORECAST_HOURS TAG
+          python3 - <<'PY'
+          import json
+          import os
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          cycle = os.environ["CYCLE"]
+          tag = os.environ["TAG"]
+          files = sorted(Path(os.environ["RUNNER_TEMP"]) .joinpath("wcwrf-live", "netcdf").glob("*.nc"))
+          base = f"https://github.com/Temecula-Weather-Service/ModelData/releases/download/{tag}/"
+          manifest = {
+              "model": "WCWRF",
+              "cycle": cycle,
+              "cycle_time_utc": datetime.strptime(cycle, "%Y%m%d%H").replace(tzinfo=timezone.utc).isoformat(),
+              "forecast_hours": int(os.environ["FORECAST_HOURS"]),
+              "generated_at": datetime.now(timezone.utc).isoformat(),
+              "release_tag": tag,
+              "site_url": f"https://models.temeculaweatherservice.com/WCWRF/forecast/latest/site/",
+              "netcdf": [
+                  {"filename": p.name, "url": base + p.name}
+                  for p in files
+              ],
+          }
+          out = Path("modeldata/latest/WCWRF.json")
+          out.parent.mkdir(parents=True, exist_ok=True)
+          out.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          PY
+
+          git -C modeldata config user.name "github-actions[bot]"
+          git -C modeldata config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C modeldata add WCWRF/forecast/latest/site latest/WCWRF.json
+          git -C modeldata commit -m "Publish WCWRF ${CYCLE} forecast"
+          git -C modeldata push origin HEAD:main
