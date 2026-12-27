@@ -67,7 +67,7 @@ jobs:
           cache-to: type=gha,mode=max
 
   forecast:
-    name: Run WCWRF Southern California 7-km forecast
+    name: Run WCWRF California Coast 6-km forecast
     needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -78,11 +78,11 @@ jobs:
       IMAGE: ${{ needs.image.outputs.image }}
       REQUESTED_HOURS: ${{ inputs.forecast_hours || 'auto' }}
       REQUESTED_CYCLE: ${{ inputs.cycle || '' }}
-      # GFS subset: padded beyond the model domain (126.6W-116.4W, 31.5N-36.6N).
-      GFS_LEFTLON: "-130"
-      GFS_RIGHTLON: "-113"
-      GFS_TOPLAT: "39"
-      GFS_BOTTOMLAT: "29"
+      # GFS subset: padded beyond the model domain (129.1W-114.6W, 29.8N-43.5N).
+      GFS_LEFTLON: "-132"
+      GFS_RIGHTLON: "-112"
+      GFS_TOPLAT: "46"
+      GFS_BOTTOMLAT: "28"
       GFS_REQUEST_PAUSE: "2"
     steps:
       - uses: actions/checkout@v4
