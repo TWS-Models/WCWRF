@@ -229,7 +229,7 @@ jobs:
             "$RUNNER_TEMP/wcwrf-live"
 
           mapfile -t netcdf_files < <(find "$RUNNER_TEMP/wcwrf-live/netcdf" -maxdepth 1 -type f -name '*.nc' -size +0c | sort)
-          (("${#netcdf_files[@]}" > 0)) || { echo "::error::No NetCDF files found on the WCWRF live branch"; exit 1; }
+          if ((${#netcdf_files[@]} == 0)); then echo "::error::No NetCDF files found on the WCWRF live branch"; exit 1; fi
 
           tag="wcwrf-${CYCLE}"
           release_repo="Temecula-Weather-Service/ModelData"
@@ -246,6 +246,7 @@ jobs:
           rm -rf modeldata/WCWRF/forecast/latest/site
           cp -a "output/$CYCLE/site" modeldata/WCWRF/forecast/latest/site
 
+          TAG="$tag"
           export CYCLE FORECAST_HOURS TAG
           python3 - <<'PY'
           import json
