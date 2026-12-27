@@ -247,7 +247,7 @@ def main(outdir, files):
         L["hours"] += [] if h in L["hours"] else [h]
         L.setdefault("leads", {})[str(h)] = lead
         plt.imsave(f"{outdir}/{L['id']}_{h}.png", rgba)
-        frame_data.write(L["id"], name, h, valid, img, gx, gy, lat.shape, lo, hi)
+        frame_data.write(L["id"], name, h, valid, val, lat, lon, lo, hi)
     for h, f in enumerate(files):  # one wrfout file per history output time
         done = f"{outdir}/acc_{h}.npz"  # written last, so it marks a finished frame
         with Dataset(f) as ds:
